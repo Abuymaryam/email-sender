@@ -1,8 +1,55 @@
+
 @import "tailwindcss";
-body { background:#f3f5f4; color:#17302f; }
-input,select,textarea { @apply w-full rounded border border-slate-300 bg-white px-3 py-2; }
-input[type=checkbox] { width:auto; }
-button { @apply cursor-pointer rounded bg-[#17302f] px-3 py-2 text-sm text-white disabled:opacity-50; }
-table { @apply w-full bg-white text-left text-sm; }
-th,td { @apply border-b border-slate-200 px-3 py-2 align-top; }
-h2 { @apply mt-6 mb-2 text-lg font-semibold; }
+
+body {
+  background: #f3f5f4;
+  color: #17302f;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: white;
+  padding: 8px 12px;
+}
+
+input[type="checkbox"] {
+  width: auto;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 4px;
+  background: #17302f;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+table {
+  width: 100%;
+  background: white;
+  text-align: left;
+  font-size: 14px;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px;
+  vertical-align: top;
+}
+
+h2 {
+  margin-top: 24px;
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}

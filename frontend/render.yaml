@@ -1,0 +1,85 @@
+# Render Blueprint. Create with: Render dashboard -> New -> Blueprint -> pick this repository.
+# Values marked sync:false are asked for in the dashboard; they are never stored in this file.
+#
+# IMPORTANT (SMTP): Render's FREE web services block outbound SMTP ports 25/465/587.
+# The worker below therefore uses a PAID plan. Always verify real SMTP from the deployed worker
+# with "Test connection" before trusting a campaign (see README, "Render and SMTP").
+databases:
+  - name: emailsender-db
+    plan: basic-256mb
+    databaseName: emailsender
+    user: emailsender
+
+services:
+  - type: keyvalue
+    name: emailsender-redis
+    plan: starter
+    ipAllowList: []          # internal connections only
+    maxmemoryPolicy: noeviction   # a queue must never silently drop jobs
+
+  - type: web
+    name: emailsender-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /health
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - { key: ENV, value: production }
+      - { key: LOG_LEVEL, value: INFO }
+      - { key: ENABLE_DOCS, value: "false" }
+      - { key: RATE_LIMIT_BACKEND, value: redis }
+      - { key: SMTP_VIA_WORKER, value: "true" }
+      - { key: SECRET_KEY, sync: false }
+      - { key: ENCRYPTION_KEY, sync: false }
+      - { key: CORS_ORIGINS, sync: false }       # e.g. https://your-app.vercel.app
+      - { key: PUBLIC_BASE_URL, sync: false }    # e.g. https://emailsender-api.onrender.com
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }     # remove after the first login
+      - { key: DATABASE_URL, fromDatabase: { name: emailsender-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: emailsender-redis, property: connectionString } }
+
+  - type: worker
+    name: emailsender-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter            # must be a paid plan so outbound SMTP is allowed
+    dockerCommand: celery -A app.core.celery_app:celery_app worker --loglevel=INFO --concurrency=4
+    envVars:
+      - { key: ENV, value: production }
+      - { key: LOG_LEVEL, value: INFO }
+      - { key: ENABLE_DOCS, value: "false" }
+      - { key: RATE_LIMIT_BACKEND, value: redis }
+      - { key: SMTP_VIA_WORKER, value: "true" }
+      - { key: SECRET_KEY, sync: false }
+      - { key: ENCRYPTION_KEY, sync: false }
+      - { key: CORS_ORIGINS, sync: false }       # e.g. https://your-app.vercel.app
+      - { key: PUBLIC_BASE_URL, sync: false }    # e.g. https://emailsender-api.onrender.com
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }     # remove after the first login
+      - { key: DATABASE_URL, fromDatabase: { name: emailsender-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: emailsender-redis, property: connectionString } }
+
+  - type: worker
+    name: emailsender-beat
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    dockerCommand: celery -A app.core.celery_app:celery_app beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule
+    envVars:
+      - { key: ENV, value: production }
+      - { key: LOG_LEVEL, value: INFO }
+      - { key: ENABLE_DOCS, value: "false" }
+      - { key: RATE_LIMIT_BACKEND, value: redis }
+      - { key: SMTP_VIA_WORKER, value: "true" }
+      - { key: SECRET_KEY, sync: false }
+      - { key: ENCRYPTION_KEY, sync: false }
+      - { key: CORS_ORIGINS, sync: false }       # e.g. https://your-app.vercel.app
+      - { key: PUBLIC_BASE_URL, sync: false }    # e.g. https://emailsender-api.onrender.com
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }     # remove after the first login
+      - { key: DATABASE_URL, fromDatabase: { name: emailsender-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: emailsender-redis, property: connectionString } }
